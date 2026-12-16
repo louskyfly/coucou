@@ -21,6 +21,12 @@ button:active{transform:scale(.97)}
 .team input{background:transparent;border:0;color:#fff;font-size:20px;font-weight:700;text-align:center;width:100%}
 .team .score{font-size:44px;font-weight:800;margin:4px 0}
 .team button{font-size:18px;padding:8px 16px;margin:2px}
+.team{position:relative}
+.team .del{position:absolute;top:6px;right:6px;font-size:14px;padding:4px 10px;margin:0;border-radius:99px;background:#372a58;opacity:.85}
+.team .del:disabled{opacity:.25}
+.addteam{margin-top:14px}
+.addteam button{font-size:19px;padding:12px 22px}
+.teamsinfo{opacity:.7;font-size:15px;margin-top:6px;text-align:center}
 .foot{opacity:.55;font-size:14px;margin-top:22px;text-align:center}
 .hidden{display:none}
 </style></head><body>
@@ -28,7 +34,7 @@ button:active{transform:scale(.97)}
 <div class="sub">Écoute l'extrait, trouve le titre <b>et</b> l'artiste. 1 point pour le titre, 1 point pour l'artiste !</div>
 <div class="card" id="startCard">
  <p style="font-size:22px">25 extraits · surtout des tubes français que tout le monde connaît, et quelques anglaises.</p>
- <p>Formez les équipes, renommez-les en bas, branchez le son…</p>
+ <p>Formez les équipes en bas : renommez-les, ajoutez-en ou supprimez-en avec les boutons, branchez le son…</p>
  <button id="startBtn">▶ Commencer</button>
 </div>
 <div class="card hidden" id="gameCard">
@@ -49,6 +55,8 @@ button:active{transform:scale(.97)}
  <button onclick="location.reload()">↻ Rejouer</button>
 </div>
 <div class="teams" id="teams"></div>
+<div class="addteam"><button id="addTeamBtn" class="alt">➕ Ajouter une équipe</button></div>
+<div class="teamsinfo" id="teamsInfo"></div>
 <div class="foot">Extraits officiels de 30 secondes fournis par Apple Music / iTunes — gratuits et légaux, aucun morceau complet.</div>
 <audio id="audio" preload="auto"></audio>
 <script>
@@ -56,15 +64,41 @@ const TRACKS=[{"artist": "Aya Nakamura", "title": "Djadja", "preview": "https://
 let i=-1,timerInt=null,left=30,playing=false;
 const $=id=>document.getElementById(id);
 const audio=$('audio');
-const teamNames=['Équipe 1','Équipe 2','Équipe 3','Équipe 4'];
-const scores=[0,0,0,0];
-teamNames.forEach((n,k)=>{
- const d=document.createElement('div');d.className='team';
- d.innerHTML=`<input value="${n}" aria-label="Nom de l'équipe"><div class="score" id="score${k}">0</div>
- <button onclick="addScore(${k},1)">+1</button><button class="alt" onclick="addScore(${k},-1)">−1</button>`;
- $('teams').appendChild(d);
-});
-function addScore(k,d){scores[k]=Math.max(0,scores[k]+d);$('score'+k).textContent=scores[k];}
+const MIN_TEAMS=2,MAX_TEAMS=8;
+let teams=['Équipe 1','Équipe 2','Équipe 3','Équipe 4'].map(n=>({name:n,score:0}));
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderTeams(){
+ const box=$('teams');box.innerHTML='';
+ teams.forEach((t,k)=>{
+  const d=document.createElement('div');d.className='team';
+  d.innerHTML=`<button class="del" title="Supprimer cette équipe" aria-label="Supprimer cette équipe" ${teams.length<=MIN_TEAMS?'disabled':''} onclick="removeTeam(${k})">✕</button>
+  <input value="${esc(t.name)}" aria-label="Nom de l'équipe" oninput="teams[${k}].name=this.value">
+  <div class="score">${t.score}</div>
+  <button onclick="addScore(${k},1)">+1</button><button class="alt" onclick="addScore(${k},-1)">−1</button>`;
+  box.appendChild(d);
+ });
+ $('addTeamBtn').disabled=teams.length>=MAX_TEAMS;
+ $('teamsInfo').textContent=teams.length+' équipe'+(teams.length>1?'s':'')+' · minimum '+MIN_TEAMS+', maximum '+MAX_TEAMS;
+}
+function addScore(k,d){teams[k].score=Math.max(0,teams[k].score+d);renderTeams();}
+function addTeam(){
+ if(teams.length>=MAX_TEAMS)return;
+ let n=teams.length+1;
+ while(teams.some(t=>t.name==='Équipe '+n))n++;
+ teams.push({name:'Équipe '+n,score:0});
+ renderTeams();
+ const inputs=document.querySelectorAll('.team input');
+ const last=inputs[inputs.length-1];if(last){last.focus();last.select();}
+}
+function removeTeam(k){
+ if(teams.length<=MIN_TEAMS)return;
+ const t=teams[k];
+ if(t.score>0&&!confirm('Supprimer « '+(t.name||'Équipe')+' » et ses '+t.score+' point'+(t.score>1?'s':'')+' ?'))return;
+ teams.splice(k,1);
+ renderTeams();
+}
+$('addTeamBtn').onclick=addTeam;
+renderTeams();
 function stopTimer(){clearInterval(timerInt);timerInt=null;}
 function setTimer(v){left=v;$('timer').textContent=Math.ceil(v);$('barFill').style.width=(v/30*100)+'%';}
 function loadRound(){
@@ -92,9 +126,8 @@ $('revealBtn').onclick=()=>{
 $('nextBtn').onclick=()=>{
  if(i<TRACKS.length-1){i++;loadRound();return;}
  audio.pause();stopTimer();$('gameCard').classList.add('hidden');$('endCard').classList.remove('hidden');
- const names=[...document.querySelectorAll('.team input')].map(e=>e.value||'Équipe');
- const rank=names.map((n,k)=>({n,s:scores[k]})).sort((a,b)=>b.s-a.s);
- const medals=['🥇','🥈','🥉','4️⃣'];
- $('podium').innerHTML=rank.map((r,k)=>medals[k]+' '+r.n+' — <b>'+r.s+' pts</b>').join('<br>');
+ const rank=teams.map(t=>({n:t.name||'Équipe',s:t.score})).sort((a,b)=>b.s-a.s);
+ const medals=['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣'];
+ $('podium').innerHTML=rank.map((r,k)=>(medals[k]||(k+1)+'.')+' '+esc(r.n)+' — <b>'+r.s+' pts</b>').join('<br>');
 };
 </script></body></html>
