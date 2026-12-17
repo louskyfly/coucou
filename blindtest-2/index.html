@@ -1,0 +1,110 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blindtest 209 — volume 2 🎵</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#14101f;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px}
+h1{font-size:clamp(32px,6vw,64px);margin:10px 0;text-align:center}
+.sub{opacity:.75;text-align:center;margin-bottom:18px}
+.card{background:#221a38;border:1px solid #3a2d5e;border-radius:24px;padding:26px;width:min(760px,96vw);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.round{font-size:20px;opacity:.8;letter-spacing:.08em;text-transform:uppercase}
+.timer{font-size:clamp(56px,11vw,110px);font-weight:800;line-height:1;margin:14px 0;font-variant-numeric:tabular-nums}
+.bar{height:12px;background:#372a58;border-radius:99px;overflow:hidden;margin:8px 0 20px}
+.bar>div{height:100%;width:100%;background:linear-gradient(90deg,#ff5da2,#ffb347);transition:width .25s linear}
+button{font-size:22px;font-weight:700;border:0;border-radius:16px;padding:16px 26px;margin:6px;cursor:pointer;background:#ff5da2;color:#fff}
+button.alt{background:#372a58}button:disabled{opacity:.35;cursor:default}
+button:active{transform:scale(.97)}
+.cover{width:min(320px,70vw);aspect-ratio:1;object-fit:cover;border-radius:18px;display:none;margin:10px auto;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.answer{display:none}.answer .title{font-size:clamp(30px,5vw,50px);font-weight:800}
+.answer .artist{font-size:clamp(22px,4vw,34px);opacity:.85}
+.teams{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:20px;width:min(960px,98vw)}
+.team{background:#221a38;border:1px solid #3a2d5e;border-radius:18px;padding:14px 18px;text-align:center;min-width:150px;flex:1}
+.team input{background:transparent;border:0;color:#fff;font-size:20px;font-weight:700;text-align:center;width:100%}
+.team .score{font-size:44px;font-weight:800;margin:4px 0}
+.team button{font-size:18px;padding:8px 16px;margin:2px}
+.foot{opacity:.55;font-size:14px;margin-top:22px;text-align:center}
+.hidden{display:none}
+</style></head><body>
+<h1>🎵 Blindtest 209 🎵</h1>
+<div class="sub">Écoute l'extrait, trouve le titre <b>et</b> l'artiste. 1 point pour le titre, 1 point pour l'artiste !</div>
+<div class="card" id="startCard">
+ <p style="font-size:22px">25 extraits · surtout des tubes français que tout le monde connaît, et quelques anglaises.</p>
+ <p>Formez les équipes, renommez-les en bas, branchez le son…</p>
+ <button id="startBtn">▶ Commencer</button>
+</div>
+<div class="card hidden" id="gameCard">
+ <div class="round" id="roundLabel"></div>
+ <div class="timer" id="timer">30</div>
+ <div class="bar"><div id="barFill"></div></div>
+ <img class="cover" id="cover" alt="Pochette">
+ <div class="answer" id="answer"><div class="title" id="ansTitle"></div><div class="artist" id="ansArtist"></div></div>
+ <div>
+  <button id="playBtn">▶ Écouter l'extrait</button>
+  <button id="revealBtn" class="alt">👀 Révéler</button>
+  <button id="nextBtn" class="alt">Manche suivante →</button>
+ </div>
+</div>
+<div class="card hidden" id="endCard">
+ <div style="font-size:64px">🏆</div><h1 style="font-size:44px">Fin du blindtest !</h1>
+ <div id="podium" style="font-size:26px;line-height:1.7"></div>
+ <button onclick="location.reload()">↻ Rejouer</button>
+</div>
+<div class="teams" id="teams"></div>
+<div class="foot">Extraits officiels de 30 secondes fournis par Apple Music / iTunes — gratuits et légaux, aucun morceau complet.</div>
+<audio id="audio" preload="auto"></audio>
+<script>
+const TRACKS=[{"artist": "Aya Nakamura", "title": "Pookie", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c6/4d/d9/c64dd9d2-01ae-7b53-f193-89357799e158/mzaf_14094145926541262657.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/03/bc/9a/03bc9ab3-61c0-dadd-5cb6-9b52b30af140/190295530631.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "GIMS", "title": "Bella", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/da/65/36/da653671-307d-2a5a-9a40-5fc39b06884c/mzaf_13624804469544949041.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/0d/d7/a8/0dd7a80c-a96b-0b9b-97e4-5a8ee603032d/dj.cnmkrwhy.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Amir", "title": "J'ai cherché", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/aa/9c/fd/aa9cfd16-760b-051e-4c30-55c6aa9b2824/mzaf_4611860713442082765.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music71/v4/3a/fd/29/3afd2907-acb5-1d73-ec1a-bec9f57d1add/190295903718.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Kendji Girac", "title": "Color Gitano", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/54/36/6a/54366a73-c3ae-3e98-1dbf-9383fac7649f/mzaf_6502311940378882378.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/83/ad/69/83ad69bc-8e7d-875d-77d2-3603508e3ba7/14UMGIM31066.rgb.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Black M", "title": "Sur ma route", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/58/fc/54/58fc5473-f05e-8700-038e-77c3e1b8d911/mzaf_12524159854434132756.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/fd/63/b0/fd63b0c4-3d53-1575-9595-82967aac525a/mzm.eytwwvhw.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Soprano", "title": "Cosmo", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e9/b1/aa/e9b1aad0-3688-5e11-c094-cc73c8b342b1/mzaf_6490791722313648351.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2e/04/97/2e049746-7768-36f9-4fd3-d2015b69638d/825646221578.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Dadju", "title": "Jaloux", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fa/d6/ba/fad6ba46-d17b-04da-dc04-e23aed63e2b0/mzaf_7831551652872525885.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/36/0a/d1/360ad19e-d6b7-3b4a-9ce8-09992da6e73c/00602577541827.rgb.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Wejdene", "title": "Coco", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bf/d5/e7/bfd5e77b-e7da-1bc8-8b4e-644ea54a7a2e/mzaf_2973862093394952357.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/1d/44/9e/1d449ee8-d3c1-38e7-138f-f6efff380a4a/20UMGIM67342.rgb.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Soolking & Niska", "title": "Balader", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1c/ef/38/1cef383f-1f36-eeba-e73e-e8b49327bb02/mzaf_3753683410543449189.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/cb/d2/93/cbd293db-b639-e1ad-44f2-b4feaed2540d/22UMGIM35092.rgb.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Hatik", "title": "Angela", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e8/4e/1a/e84e1af7-3bdf-adf3-497c-dd16e9a9c5c4/mzaf_18354168431867514997.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/92/50/ed/9250ed6f-81c0-1929-80af-cd1260c9ab35/4679.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Pierre Garnier", "title": "Ceux qu'on était", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/dd/99/4a/dd994ab0-b6c3-7b80-8ab5-bf739ca8cab8/mzaf_2449465602520436036.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/9e/0d/cd/9e0dcdaf-1cd6-c7fb-3eaa-336b260dbc3a/196872465037.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Bleu Soleil & LUIZA", "title": "Soleil Bleu (Radio Edit)", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5e/6e/1e/5e6e1ec9-a107-e938-3759-5e3e82bdf550/mzaf_323197038340466552.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ca/b9/6b/cab96b8b-07a3-6815-6f38-08ddda9f22cb/3596974871496_cover.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Kalash & Ninho", "title": "Tennessee", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0e/96/76/0e9676da-11b4-9a12-d0f8-132d4d40332a/mzaf_9975863303274968740.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/1b/60/47/1b6047dc-98ed-e189-5548-33a833a9060c/cover.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Jul", "title": "Wesh alors", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/87/c1/80/87c18015-45d6-e17c-46b2-b0741f5db7b0/mzaf_2326259665138888319.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music69/v4/67/aa/d7/67aad705-3ca5-acbb-0ade-ad9e00011c05/3700187662219.png/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Lartiste", "title": "Mafiosa (feat. Caroliina)", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/dc/4d/12/dc4d1232-0677-65ef-4036-8ac5a1dd2682/mzaf_18335059652273908307.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6d/00/5c/6d005cc2-fbb9-0cf4-2c08-ede00bb4c39c/5060525433863_cover.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Willy William", "title": "Ego (Radio Edit)", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/53/14/ef/5314ef16-a351-1ae4-99a9-7f4d56867ae0/mzaf_12454543063331200334.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/93/ee/f1/93eef1ab-6938-a10a-c5c1-f226f20c34cb/cover.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Keen'V", "title": "La vie du bon côté (feat. Lorelei. B)", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ed/9e/39/ed9e39f8-a3af-6755-4830-e41f416de876/mzaf_5778745311906971251.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/ec/c2/35/ecc23524-a364-2f27-a6c9-473522560c4c/190295530426.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Sexion d'Assaut", "title": "Désolé", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c1/9e/fb/c19efb5d-0e26-6cdc-d01a-5344367aca4b/mzaf_10148813920896659125.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music6/v4/68/f4/92/68f49250-c107-5217-f7cf-b46fa5157e7c/886444289511.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Ed Sheeran", "title": "Shape of You", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/44/c7/4f/44c74f0d-72dc-6143-d4d0-ba14d661ca0d/mzaf_9566898362556366703.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/15/e6/e8/15e6e8a4-4190-6a8b-86c3-ab4a51b88288/190295851286.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Miley Cyrus", "title": "Flowers", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/68/9e/f7/689ef7fe-14fe-a846-c87f-7d3b2d6344b1/mzaf_4167137058064023087.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/8c/67/ff/8c67ff91-31c3-3fef-1884-ce3ec89f3af4/196589946874.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Harry Styles", "title": "As It Was", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/67/10/16/67101606-3869-ca44-6c03-e13d6322cb51/mzaf_1135399237022217274.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/2a/19/fb/2a19fb85-2f70-9e44-f2a9-82abe679b88e/886449990061.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Taylor Swift", "title": "Shake It Off (Taylor's Version)", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/25/b7/39/25b7398a-a120-3f2a-de52-c2719e047b80/mzaf_1911282677301986548.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/11/a6/80/11a680e6-2e48-08fa-5e87-3f18e838d31f/23UM1IM11868.rgb.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Lady Gaga & Bruno Mars", "title": "Die With A Smile", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/52/0d/14/520d14a5-2b67-dd68-97a6-5c25f3fab4fc/mzaf_11286893972904968122.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/be/11/d1/be11d187-1aeb-99f3-01c5-597ed65cdb6a/25UMGIM07433.rgb.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "Billie Eilish", "title": "BIRDS OF A FEATHER", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/34/31/d3/3431d34e-847f-5d66-df83-0bce688d997e/mzaf_18106743962423782018.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/92/9f/69/929f69f1-9977-3a44-d674-11f70c852d1b/24UMGIM36186.rgb.jpg/600x600bb.jpg", "explicit": "notExplicit"}, {"artist": "HUNTR/X, EJAE, AUDREY NUNA, REI AMI & KPop Demon Hunters Cast", "title": "Golden", "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b1/07/66/b10766de-93ac-7e4b-43c2-cf3243b7157a/mzaf_11752188194618101015.plus.aac.p.m4a", "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/1e/eb/50/1eeb50b9-d3e3-ef81-13d3-9be87ab446a8/25UM1IM35857.rgb.jpg/600x600bb.jpg", "explicit": "notExplicit"}];
+let i=-1,timerInt=null,left=30,playing=false;
+const $=id=>document.getElementById(id);
+const audio=$('audio');
+let teamNames=['Équipe 1','Équipe 2','Équipe 3','Équipe 4'];
+let scores=[0,0,0,0];
+function renderTeams(){
+ const box=$('teams');box.innerHTML='';
+ teamNames.forEach((n,k)=>{
+  const d=document.createElement('div');d.className='team';
+  d.innerHTML=`<input value="${n}" aria-label="Nom de l'équipe"><div class="score" id="score${k}">${scores[k]}</div>
+  <button onclick="addScore(${k},1)">+1</button><button class="alt" onclick="addScore(${k},-1)">−1</button>
+  <button class="alt" onclick="removeTeam(${k})" aria-label="Supprimer l'équipe">✕</button>`;
+  d.querySelector('input').oninput=e=>{teamNames[k]=e.target.value;};
+  box.appendChild(d);
+ });
+ const add=document.createElement('button');add.textContent='➕ Ajouter une équipe';add.className='alt';
+ add.onclick=addTeam;box.appendChild(add);
+}
+function addTeam(){if(teamNames.length>=8){alert('8 équipes maximum');return;}teamNames.push('Équipe '+(teamNames.length+1));scores.push(0);renderTeams();}
+function removeTeam(k){if(teamNames.length<=2){alert('Il faut au moins 2 équipes');return;}if(scores[k]>0&&!confirm('Supprimer cette équipe et ses points ?'))return;teamNames.splice(k,1);scores.splice(k,1);renderTeams();}
+renderTeams();
+function addScore(k,d){scores[k]=Math.max(0,scores[k]+d);$('score'+k).textContent=scores[k];}
+function stopTimer(){clearInterval(timerInt);timerInt=null;}
+function setTimer(v){left=v;$('timer').textContent=Math.ceil(v);$('barFill').style.width=(v/30*100)+'%';}
+function loadRound(){
+ stopTimer();audio.pause();playing=false;$('playBtn').textContent="▶ Écouter l'extrait";
+ $('answer').style.display='none';$('cover').style.display='none';
+ $('roundLabel').textContent='Manche '+(i+1)+' / '+TRACKS.length;
+ setTimer(30);audio.src=TRACKS[i].preview;audio.load();
+ $('nextBtn').textContent=i===TRACKS.length-1?'Voir le podium 🏆':'Manche suivante →';
+}
+$('startBtn').onclick=()=>{$('startCard').classList.add('hidden');$('gameCard').classList.remove('hidden');i=0;loadRound();};
+$('playBtn').onclick=()=>{
+ if(playing){audio.pause();playing=false;stopTimer();$('playBtn').textContent='▶ Reprendre';return;}
+ audio.play();playing=true;$('playBtn').textContent='⏸ Pause';
+ stopTimer();const t0=Date.now(),startLeft=left;
+ timerInt=setInterval(()=>{const v=startLeft-(Date.now()-t0)/1000;
+   if(v<=0){setTimer(0);audio.pause();playing=false;stopTimer();$('playBtn').textContent='▶ Réécouter';left=30;}
+   else setTimer(v);},100);
+};
+audio.addEventListener('ended',()=>{playing=false;stopTimer();setTimer(0);$('playBtn').textContent='▶ Réécouter';left=30;});
+$('revealBtn').onclick=()=>{
+ const t=TRACKS[i];$('ansTitle').textContent=t.title;$('ansArtist').textContent=t.artist;
+ $('answer').style.display='block';
+ if(t.artwork){$('cover').src=t.artwork;$('cover').style.display='block';}
+};
+$('nextBtn').onclick=()=>{
+ if(i<TRACKS.length-1){i++;loadRound();return;}
+ audio.pause();stopTimer();$('gameCard').classList.add('hidden');$('endCard').classList.remove('hidden');
+ const names=[...document.querySelectorAll('.team input')].map(e=>e.value||'Équipe');
+ const rank=names.map((n,k)=>({n,s:scores[k]})).sort((a,b)=>b.s-a.s);
+ const medals=['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣'];
+ $('podium').innerHTML=rank.map((r,k)=>medals[k]+' '+r.n+' — <b>'+r.s+' pts</b>').join('<br>');
+};
+</script></body></html>
